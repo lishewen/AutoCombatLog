@@ -1,12 +1,12 @@
 -- ============================================================
--- AutoCombatLog v1.0.0
+-- AutoCombatLog v1.0.1
 -- 自动在英雄/史诗团本和史诗钥石地下城中开启战斗日志记录
 -- 离开副本时自动关闭，节省磁盘空间
--- 作者: 算神 | 游戏版本: 12.0.1
+-- 作者：算神 | 游戏版本：12.0.1
 -- ============================================================
 
 local ADDON = "AutoCombatLog"
-local VERSION = "1.0.0"
+local VERSION = "1.0.1"
 
 -- 创建事件框架
 local f = CreateFrame("Frame")
@@ -23,7 +23,7 @@ local function Print(msg)
 end
 
 -- 检查当前是否处于需要自动记录的副本
--- 返回: isTarget, label
+-- 返回：isTarget, label
 local function IsTargetInstance()
     local inInstance, instanceType = IsInInstance()
     if not inInstance then
@@ -38,24 +38,25 @@ local function IsTargetInstance()
 
     -- 检查团本难度
     if instanceType == "raid" then
-        local _, _, difficultyID = IsInInstance()
+        -- GetInstanceInfo() 返回：name, instanceType, difficultyID, difficultyName, ...
+        local _, _, difficultyID, difficultyName = GetInstanceInfo()
+        if not difficultyID then return false, nil end
+
         -- WoW 12.0 团本难度 ID:
-        -- 1 = 普通 (Normal)
-        -- 2 = 英雄 (Heroic, 旧版 10 人)
-        -- 3 = 英雄 (Heroic, 25 人 / 现代团本英雄)
-        -- 4 = 史诗 (Mythic, 旧版 10 人)
-        -- 5 = 史诗 (Mythic, 旧版 25 人)
-        -- 6 = 史诗 (Mythic, 现代团本)
-        -- 7 = 查找组队 (LFR)
-        -- 14 = 普通 (现代团本)
-        -- 15 = 英雄 (现代团本, Heroic)
-        -- 16 = 史诗 (现代团本, Mythic)
-        -- 17 = 查找组队 (LFR, 现代)
-        -- 我们只记录 Heroic 和 Mythic
-        if difficultyID == 3 or difficultyID == 15 then
-            return true, "英雄团本"
-        elseif difficultyID == 6 or difficultyID == 16 then
+        -- 1 = 普通 (Normal) → 不记录
+        -- 2 = 英雄 (Heroic) → 记录
+        -- 3 = 史诗 (Mythic) → 记录
+        -- 14 = 普通 (现代团本) → 不记录
+        -- 15 = 英雄 (现代团本，Heroic) → 记录
+        -- 16 = 史诗 (现代团本，Mythic) → 记录
+        -- 17 = 查找组队 (LFR, 现代) → 不记录
+        local isHeroic = difficultyID == 2 or difficultyID == 15
+        local isMythic = difficultyID == 3 or difficultyID == 16
+
+        if isMythic then
             return true, "史诗团本"
+        elseif isHeroic then
+            return true, "英雄团本"
         end
     end
 
@@ -121,11 +122,24 @@ SlashCmdList["AUTOCOMBATLOG"] = function(msg)
         else
             Print("战斗日志：|cFFFF0000未记录|r")
         end
+
+        -- 显示副本难度信息
+        local inInstance, instanceType = IsInInstance()
+        if inInstance then
+            local name, _, diffID, diffName = GetInstanceInfo()
+            Print("当前副本：" .. (name or "未知"))
+            Print("副本类型：" .. (instanceType or "未知"))
+            if diffID then
+                Print("难度：" .. diffID .. " - " .. (diffName or "未知"))
+            end
+        else
+            Print("当前不在副本中")
+        end
     else
         Print("v" .. VERSION .. " 命令帮助:")
-        Print("  /acl on   - 手动开启日志")
-        Print("  /acl off  - 手动关闭日志")
-        Print("  /acl status - 查看状态")
+        Print("  /acl on    - 手动开启日志")
+        Print("  /acl off   - 手动关闭日志")
+        Print("  /acl status - 查看状态（含难度信息）")
     end
 end
 
