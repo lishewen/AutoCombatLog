@@ -1,12 +1,12 @@
 -- ============================================================
--- AutoCombatLog v1.0.1
+-- AutoCombatLog v1.2.0
 -- 自动在英雄/史诗团本和史诗钥石地下城中开启战斗日志记录
 -- 离开副本时自动关闭，节省磁盘空间
--- 作者：算神 | 游戏版本：12.0.1
+-- 作者：算神 | 游戏版本：12.0.7
 -- ============================================================
 
 local ADDON = "AutoCombatLog"
-local VERSION = "1.0.1"
+local VERSION = "1.2.0"
 
 -- 创建事件框架
 local f = CreateFrame("Frame")
@@ -50,8 +50,23 @@ local function IsTargetInstance()
         -- 15 = 英雄 (现代团本，Heroic) → 记录
         -- 16 = 史诗 (现代团本，Mythic) → 记录
         -- 17 = 查找组队 (LFR, 现代) → 不记录
+        -- 24+ = 史诗弹性 (Mythic Flex, 12.0.7 孢陨幽境新增) → 记录
+
+        -- 已知的难度 ID 精确匹配
         local isHeroic = difficultyID == 2 or difficultyID == 15
         local isMythic = difficultyID == 3 or difficultyID == 16
+
+        -- ID 未命中时，用 difficultyName 字符串兜底
+        -- 覆盖暴雪未来新增的难度类型（如 12.0.7 Mythic Flex）
+        if not isHeroic and not isMythic then
+            local nameLower = (difficultyName or ""):lower()
+            -- 匹配中文和英文客户端
+            if nameLower:find("史诗") or nameLower:find("mythic") then
+                isMythic = true
+            elseif nameLower:find("英雄") or nameLower:find("heroic") then
+                isHeroic = true
+            end
+        end
 
         if isMythic then
             return true, "史诗团本"

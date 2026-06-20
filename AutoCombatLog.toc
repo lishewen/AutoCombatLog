@@ -1,7 +1,7 @@
-## Interface: 120001
+## Interface: 120007
 ## Title: AutoCombatLog
 ## Notes: 自动在英雄/史诗团本和史诗钥石地下城中开启战斗日志记录，离开副本时自动关闭
 ## Author: 算神
-## Version: 1.0.1
+## Version: 1.2.0
 
 AutoCombatLog.lua
